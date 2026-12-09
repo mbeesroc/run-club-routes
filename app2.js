@@ -31,7 +31,12 @@ function toTextFile(file) {
 }
 
 async function submitEvent() {
-  const title = document.getElementById("evTitle").value.trim();
+  const getVal = function(el, sel) {
+    const target = sel ? el.querySelector(sel) : document.getElementById(el);
+    return target ? target.value.trim() : "";
+  };
+
+  const title = getVal("evTitle");
   if (!title) return alert("請輸入活動名稱！");
 
   const btn = document.getElementById("saveBtn");
@@ -43,18 +48,24 @@ async function submitEvent() {
     const cards = document.querySelectorAll("#teamForms .t-card");
     for (let i = 0; i < cards.length; i++) {
       const card = cards[i];
-      const name = card.querySelector(".f-name").value.trim();
-      const route = card.querySelector(".f-route").value.trim();
-      const dist = card.querySelector(".f-dist").value.trim();
-      const pace = card.querySelector(".f-pace").value.trim();
-      const elev = card.querySelector(".f-elev").value.trim();
-      const imgFile = card.querySelector(".f-img").files[0];
-      const gpxFile = card.querySelector(".f-gpx").files[0];
+      const name = getVal(card, ".f-name");
+      const route = getVal(card, ".f-route");
+      const dist = getVal(card, ".f-dist");
+      const pace = getVal(card, ".f-pace");
+      const elev = getVal(card, ".f-elev");
+      const imgInput = card.querySelector(".f-img");
+      const gpxInput = card.querySelector(".f-gpx");
+      const imgFile = imgInput && imgInput.files ? imgInput.files[0] : null;
+      const gpxFile = gpxInput && gpxInput.files ? gpxInput.files[0] : null;
 
       if (!name && !route && !dist && !imgFile && !gpxFile && !card.dataset.oldImg) continue;
 
       teams.push({
-        name: name, dist: dist, pace: pace, elev: elev, route: route,
+        name: name,
+        dist: dist,
+        pace: pace,
+        elev: elev,
+        route: route,
         imageUrl: card.dataset.oldImg || "",
         gpxUrl: card.dataset.oldGpx || "",
         imgBase64: await toBase64Img(imgFile),
@@ -62,20 +73,27 @@ async function submitEvent() {
       });
     }
 
+    const headerEl = document.getElementById("evHeader");
+    const footerEl = document.getElementById("evFooter");
+
     const payload = {
       action: editingId ? "update" : "create",
       data: {
         id: editingId || Date.now(),
         title: title,
-        date: document.getElementById("evDate").value,
-        meet: document.getElementById("evMeet").value.trim() || "MegaBox 8/F",
-        header: document.getElementById("evHeader").value,
-        footer: document.getElementById("evFooter").value,
+        date: getVal("evDate"),
+        meet: getVal("evMeet") || "MegaBox 8/F",
+        header: headerEl ? headerEl.value : DEF_HEADER,
+        footer: footerEl ? footerEl.value : DEF_FOOTER,
         teams: teams
       }
     };
 
-    await fetch(GAS_URL, { method: "POST", mode: "no-cors", body: JSON.stringify(payload) });
+    await fetch(GAS_URL, {
+      method: "POST",
+      mode: "no-cors",
+      body: JSON.stringify(payload)
+    });
 
     setTimeout(function() {
       alert(editingId ? "✅ 路線修改已儲存！" : "✅ 新路線已儲存至雲端！");
