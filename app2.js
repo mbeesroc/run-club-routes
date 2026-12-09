@@ -61,11 +61,7 @@ async function submitEvent() {
       if (!name && !route && !dist && !imgFile && !gpxFile && !card.dataset.oldImg) continue;
 
       teams.push({
-        name: name,
-        dist: dist,
-        pace: pace,
-        elev: elev,
-        route: route,
+        name: name, dist: dist, pace: pace, elev: elev, route: route,
         imageUrl: card.dataset.oldImg || "",
         gpxUrl: card.dataset.oldGpx || "",
         imgBase64: await toBase64Img(imgFile),
@@ -77,6 +73,7 @@ async function submitEvent() {
     const footerEl = document.getElementById("evFooter");
 
     const payload = {
+      password: localStorage.getItem("mbees_admin_pwd") || "",
       action: editingId ? "update" : "create",
       data: {
         id: editingId || Date.now(),
@@ -89,14 +86,10 @@ async function submitEvent() {
       }
     };
 
-    await fetch(GAS_URL, {
-      method: "POST",
-      mode: "no-cors",
-      body: JSON.stringify(payload)
-    });
+    await fetch(GAS_URL, { method: "POST", mode: "no-cors", body: JSON.stringify(payload) });
 
     setTimeout(function() {
-      alert(editingId ? "✅ 路線修改已儲存！" : "✅ 新路線已儲存至雲端！");
+      alert(editingId ? "✅ 路線修改已儲存！（若密碼錯誤則不會寫入）" : "✅ 新路線已送出！（若密碼錯誤則不會寫入）");
       resetForm();
       loadEvents();
       btn.disabled = false;
@@ -107,7 +100,6 @@ async function submitEvent() {
     btn.innerText = editingId ? "💾 更新並儲存修改" : "☁️ 上傳至 Google 雲端";
   }
 }
-
 async function loadEvents() {
   const st = document.getElementById("status");
   st.innerText = "⏳ 正在從 Google Sheets 讀取路線...";
@@ -137,7 +129,15 @@ function updateSelectBox() {
 
 async function delEvent(id) {
   if (!confirm("確定要從 Google Sheets 刪除此路線嗎？")) return;
-  await fetch(GAS_URL, { method: "POST", mode: "no-cors", body: JSON.stringify({ action: "delete", id: id }) });
+  await fetch(GAS_URL, {
+    method: "POST",
+    mode: "no-cors",
+    body: JSON.stringify({
+      password: localStorage.getItem("mbees_admin_pwd") || "",
+      action: "delete",
+      id: id
+    })
+  });
   setTimeout(loadEvents, 1200);
 }
 
@@ -199,12 +199,12 @@ function render() {
       btnCopy.onclick = function() { copyWA(ev.id); };
 
       const btnEdit = document.createElement("button");
-      btnEdit.className = "edit";
+      btnEdit.className = "edit admin-only";
       btnEdit.innerText = "✏️ 編輯";
       btnEdit.onclick = function() { startEdit(ev.id); };
 
       const btnDel = document.createElement("button");
-      btnDel.className = "del";
+      btnDel.className = "del admin-only";
       btnDel.innerText = "刪除";
       btnDel.onclick = function() { delEvent(ev.id); };
 
@@ -269,5 +269,33 @@ function render() {
     });
 }
 
+function applyAdminUI() {
+  const pwd = localStorage.getItem("mbees_admin_pwd");
+  const wrap = document.getElementById("mainWrap");
+  const btn = document.getElementById("authBtn");
+  if (pwd) {
+    document.body.classList.add("is-admin");
+    wrap.classList.remove("viewer-only");
+    btn.innerText = "🔓 登出幹事";
+  } else {
+    document.body.classList.remove("is-admin");
+    wrap.classList.add("viewer-only");
+    btn.innerText = "🔐 幹事登入";
+  }
+}
+
+function toggleAdmin() {
+  const cur = localStorage.getItem("mbees_admin_pwd");
+  if (cur) {
+    localStorage.removeItem("mbees_admin_pwd");
+    alert("已登出幹事模式");
+  } else {
+    const input = prompt("請輸入 mBees 幹事管理密碼：");
+    if (input) localStorage.setItem("mbees_admin_pwd", input.trim());
+  }
+  applyAdminUI();
+}
+
 resetForm();
 loadEvents();
+applyAdminUI();
