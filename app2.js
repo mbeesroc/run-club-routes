@@ -40,7 +40,7 @@ async function submitEvent() {
 
   try {
     const teams = [];
-    const cards = document.querySelectorAll(".t-card");
+    const cards = document.querySelectorAll("#teamForms .t-card");
     for (let i = 0; i < cards.length; i++) {
       const card = cards[i];
       const name = card.querySelector(".f-name").value.trim();
